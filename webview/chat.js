@@ -31,7 +31,7 @@ function sendMessage() {
   const typingEl = document.createElement('div');
   typingEl.className = 'msg assistant';
   typingEl.id = 'typing-indicator';
-  typingEl.innerHTML = '<div class="msg-label">AI 助手</div><div class="msg-bubble typing">思考中...</div>';
+  typingEl.innerHTML = '<div class="msg-label">AI 助手</div><div class="msg-bubble typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
   messagesEl.appendChild(typingEl);
   messagesEl.scrollTop = messagesEl.scrollHeight;
 }
