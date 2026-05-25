@@ -9,10 +9,32 @@ export class WorklogTreeProvider implements vscode.TreeDataProvider<WorklogNode>
   private _onDidChangeTreeData = new vscode.EventEmitter<WorklogNode | undefined | null>();
   readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
+  private _onDidChangeTodoCount = new vscode.EventEmitter<number>();
+  readonly onDidChangeTodoCount = this._onDidChangeTodoCount.event;
+
   constructor(private store: WorklogStore) {}
 
   refresh(): void {
     this._onDidChangeTreeData.fire(undefined);
+    this.updateTodoCount();
+  }
+
+  private async updateTodoCount(): Promise<void> {
+    try {
+      let count = 0;
+      const projects = await this.store.getProjects();
+      for (const p of projects) {
+        if (p.status !== 'active') continue;
+        const goals = await this.store.getGoals(p.id);
+        for (const g of goals) {
+          const items = await this.store.getItems(p.id, g.id);
+          count += items.filter(i => i.status === 'todo').length;
+        }
+      }
+      this._onDidChangeTodoCount.fire(count);
+    } catch {
+      this._onDidChangeTodoCount.fire(0);
+    }
   }
 
   getTreeItem(element: WorklogNode): vscode.TreeItem {

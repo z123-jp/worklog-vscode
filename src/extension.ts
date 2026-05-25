@@ -9,6 +9,7 @@ import { registerChangeStatus } from './commands/changeStatus';
 import { registerDeleteNode } from './commands/deleteNode';
 import { registerGenerateReport } from './commands/generateReport';
 import { registerChatParticipant } from './chat/participant';
+import { ChatSidebar } from './chat/sidebar';
 
 export async function activate(context: vscode.ExtensionContext) {
   const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
@@ -29,6 +30,27 @@ export async function activate(context: vscode.ExtensionContext) {
     showCollapseAll: true,
   });
   context.subscriptions.push(treeView);
+
+  // Update badge when todo count changes
+  treeProvider.onDidChangeTodoCount(count => {
+    treeView.badge = count > 0 ? { value: count, tooltip: `${count} 个待办事项` } : undefined;
+  });
+
+  // Initial badge update
+  treeProvider.refresh();
+
+  // Register ChatSidebar as WebviewViewProvider
+  const chatSidebar = new ChatSidebar(context.extensionUri, store, changelog, treeProvider);
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider(ChatSidebar.viewId, chatSidebar),
+  );
+
+  // Command to focus the chat sidebar
+  context.subscriptions.push(
+    vscode.commands.registerCommand('worklog.openChat', () => {
+      vscode.commands.executeCommand('worklog-chat.focus');
+    }),
+  );
 
   context.subscriptions.push(
     vscode.commands.registerCommand('worklog.refresh', () => treeProvider.refresh()),

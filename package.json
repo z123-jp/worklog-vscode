@@ -5,10 +5,10 @@
   "version": "0.1.0",
   "publisher": "worklog",
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.93.0"
   },
   "categories": ["Other"],
-  "activationEvents": ["onView:worklog-items", "onParticipant:worklog"],
+  "activationEvents": ["onView:worklog-items", "onView:worklog-chat", "onParticipant:worklog"],
   "main": "./dist/extension.js",
   "contributes": {
     "viewsContainers": {
@@ -33,6 +33,11 @@
         {
           "id": "worklog-items",
           "name": "我的事项"
+        },
+        {
+          "id": "worklog-chat",
+          "name": "AI 助手",
+          "type": "webview"
         }
       ]
     },
@@ -67,6 +72,10 @@
         "command": "worklog.refresh",
         "title": "WorkLog: 刷新",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "worklog.openChat",
+        "title": "WorkLog: 打开 AI 助手"
       }
     ],
     "menus": {
@@ -150,7 +159,7 @@
     "package": "node esbuild.js --production"
   },
   "devDependencies": {
-    "@types/vscode": "^1.90.0",
+    "@types/vscode": "^1.93.0",
     "@types/node": "^20.0.0",
     "typescript": "^5.4.0",
     "esbuild": "^0.20.0",
