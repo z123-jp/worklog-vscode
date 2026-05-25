@@ -225,12 +225,11 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
     let actions = this.pendingActions;
     this.pendingActions = undefined;
 
-    // If generateReport is in the actions, ask the user which week first
+    // If generateReport has no weekOffset, ask the user which week
     const reportAction = actions.find(a => a.type === 'generateReport');
-    if (reportAction) {
+    if (reportAction && (reportAction as import('./types').GenerateReportAction).weekOffset === undefined) {
       const weekOffset = await this.pickWeek();
       if (weekOffset === undefined) {
-        // User cancelled week selection — restore pending actions
         this.pendingActions = actions;
         this.sendMessages();
         return;
