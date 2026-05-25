@@ -154,7 +154,7 @@ body {
   background: var(--vscode-button-hoverBackground);
 }
 
-.typing {
+.typing, .streaming {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -164,7 +164,7 @@ body {
   border-bottom-left-radius: 4px;
 }
 
-.typing .dot {
+.streaming .dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -172,11 +172,11 @@ body {
   animation: typing-bounce 1.2s ease-in-out infinite;
 }
 
-.typing .dot:nth-child(2) {
+.streaming .dot:nth-child(2) {
   animation-delay: 0.15s;
 }
 
-.typing .dot:nth-child(3) {
+.streaming .dot:nth-child(3) {
   animation-delay: 0.3s;
 }
 
@@ -189,6 +189,18 @@ body {
     transform: translateY(-6px);
     opacity: 1;
   }
+}
+
+/* Blinking cursor after streaming text */
+.streaming:not(:has(.dot))::after {
+  content: '▍';
+  animation: blink-cursor 0.8s step-end infinite;
+  color: var(--vscode-descriptionForeground);
+}
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
 }
 
 .btn-copy {

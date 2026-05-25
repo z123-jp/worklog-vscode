@@ -7,7 +7,7 @@ import { WorklogTreeProvider } from '../tree/provider';
 import { buildSystemPrompt, buildDataContext } from './prompt';
 import { parseAiResponse } from './parser';
 import { executeActions, ExecutionResult } from './executor';
-import { callAiApiMultiTurn, ChatMessage as AiChatMessage, AiConfig } from '../ai/client';
+import { callAiApiStream, ChatMessage as AiChatMessage, AiConfig } from '../ai/client';
 import { ChatAction } from './types';
 
 interface ChatMessage {
@@ -104,12 +104,23 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
     this.messages.push({ role: 'user', content: text });
     this.sendMessages();
 
+    // Notify webview to show streaming placeholder
+    this.postToWebview({ command: 'streamStart' });
+
     const dataContext = await buildCurrentDataContext(this.store);
     const systemPrompt = buildSystemPrompt(dataContext);
 
+    let streamedText = '';
+
+    const onChunk = (chunk: string) => {
+      streamedText += chunk;
+      this.postToWebview({ command: 'streamChunk', text: streamedText });
+    };
+
     try {
-      const aiResponse = await this.callAiWithHistory(systemPrompt, text);
+      const aiResponse = await this.callAiWithHistory(systemPrompt, text, onChunk);
       if (!aiResponse) {
+        this.postToWebview({ command: 'streamEnd' });
         this.messages.push({
           role: 'assistant',
           content: '无法获取 AI 响应，请检查 AI 配置（需要 Copilot 或配置 worklog.ai.apiKey）。',
@@ -130,8 +141,10 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
         this.pendingActions = parsed.actions;
       }
 
+      this.postToWebview({ command: 'streamEnd' });
       this.messages.push(msg);
     } catch (err) {
+      this.postToWebview({ command: 'streamEnd' });
       const errMsg = err instanceof Error ? err.message : String(err);
       this.messages.push({
         role: 'assistant',
@@ -142,7 +155,11 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
     this.sendMessages();
   }
 
-  private async callAiWithHistory(systemPrompt: string, newUserMessage: string): Promise<string | undefined> {
+  private async callAiWithHistory(
+    systemPrompt: string,
+    newUserMessage: string,
+    onChunk: (chunk: string) => void,
+  ): Promise<string | undefined> {
     // Try VS Code Language Model (Copilot) first
     try {
       const models = await vscode.lm.selectChatModels({ vendor: 'copilot' });
@@ -171,6 +188,7 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
         let text = '';
         for await (const chunk of response.text) {
           text += chunk;
+          onChunk(text);
         }
         return text;
       }
@@ -178,7 +196,7 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
       // Copilot not available, fallback
     }
 
-    // Fallback to OpenAI-compatible API with multi-turn
+    // Fallback to OpenAI-compatible API with streaming
     const config = getAiConfig();
     if (!config.apiKey) {
       return undefined;
@@ -196,7 +214,7 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
 
     apiMessages.push({ role: 'user', content: newUserMessage });
 
-    return callAiApiMultiTurn(config, apiMessages);
+    return callAiApiStream(config, apiMessages, onChunk);
   }
 
   private async handleConfirm(): Promise<void> {
@@ -226,6 +244,11 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
       messages: this.messages,
       hasPendingActions: !!this.pendingActions,
     });
+  }
+
+  private postToWebview(msg: object): void {
+    if (!this.view) return;
+    this.view.webview.postMessage(msg);
   }
 
   private async updateWebview(webview: vscode.Webview): Promise<void> {

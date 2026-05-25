@@ -5,6 +5,7 @@ const inputEl = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 
 let hasPendingActions = false;
+let isStreaming = false;
 
 sendBtn.addEventListener('click', sendMessage);
 
@@ -26,14 +27,6 @@ function sendMessage() {
   vscode.postMessage({ command: 'sendMessage', text });
   inputEl.value = '';
   inputEl.style.height = 'auto';
-
-  // Show typing indicator
-  const typingEl = document.createElement('div');
-  typingEl.className = 'msg assistant';
-  typingEl.id = 'typing-indicator';
-  typingEl.innerHTML = '<div class="msg-label">AI 助手</div><div class="msg-bubble typing"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>';
-  messagesEl.appendChild(typingEl);
-  messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function escapeHtml(text) {
@@ -77,6 +70,7 @@ function formatResults(results) {
 
 function renderMessages(messages, pending) {
   hasPendingActions = pending;
+  isStreaming = false;
   messagesEl.innerHTML = '';
 
   for (const msg of messages) {
@@ -143,9 +137,74 @@ function copyReport(btn) {
   vscode.postMessage({ command: 'copyReport', text: text.trim() });
 }
 
+// --- Streaming handlers ---
+
+function handleStreamStart() {
+  isStreaming = true;
+  sendBtn.disabled = true;
+
+  // Remove any existing typing indicator first
+  const existing = document.getElementById('typing-indicator');
+  if (existing) existing.remove();
+
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'typing-indicator';
+
+  const label = document.createElement('div');
+  label.className = 'msg-label';
+  label.textContent = 'AI 助手';
+  div.appendChild(label);
+
+  const bubble = document.createElement('div');
+  bubble.className = 'msg-bubble streaming';
+  bubble.innerHTML = '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+  div.appendChild(bubble);
+
+  messagesEl.appendChild(div);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function handleStreamChunk(text) {
+  const indicator = document.getElementById('typing-indicator');
+  if (!indicator) return;
+
+  const bubble = indicator.querySelector('.msg-bubble');
+  if (!bubble) return;
+
+  // Switch from dots to streaming text on first real content
+  if (bubble.classList.contains('streaming')) {
+    bubble.classList.remove('streaming');
+  }
+
+  bubble.textContent = text;
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+}
+
+function handleStreamEnd() {
+  isStreaming = false;
+
+  // Remove the streaming placeholder — the real message will come via updateMessages
+  const indicator = document.getElementById('typing-indicator');
+  if (indicator) indicator.remove();
+
+  sendBtn.disabled = hasPendingActions;
+}
+
 window.addEventListener('message', (event) => {
   const msg = event.data;
-  if (msg.command === 'updateMessages') {
-    renderMessages(msg.messages, msg.hasPendingActions);
+  switch (msg.command) {
+    case 'updateMessages':
+      renderMessages(msg.messages, msg.hasPendingActions);
+      break;
+    case 'streamStart':
+      handleStreamStart();
+      break;
+    case 'streamChunk':
+      handleStreamChunk(msg.text);
+      break;
+    case 'streamEnd':
+      handleStreamEnd();
+      break;
   }
 });
