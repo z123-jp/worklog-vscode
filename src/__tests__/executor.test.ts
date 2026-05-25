@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as os from 'os';
@@ -6,6 +6,16 @@ import { WorklogStore } from '../data/store';
 import { Changelog } from '../data/changelog';
 import { executeActions } from '../chat/executor';
 import { ChatAction } from '../chat/types';
+
+// Mock vscode
+vi.mock('vscode', () => ({
+  workspace: {
+    getConfiguration: vi.fn(() => ({
+      get: vi.fn((key: string, defaultValue: any) => defaultValue),
+    })),
+    workspaceFolders: undefined,
+  },
+}));
 
 describe('chat/executor', () => {
   let store: WorklogStore;
@@ -137,5 +147,15 @@ describe('chat/executor', () => {
     const results = await executeActions(actions, store, changelog);
     expect(results).toHaveLength(1);
     expect(results[0].success).toBe(false);
+  });
+
+  it('should return failure for generateReport without API key', async () => {
+    const actions: ChatAction[] = [
+      { type: 'generateReport' } as any,
+    ];
+    const results = await executeActions(actions, store, changelog);
+    expect(results).toHaveLength(1);
+    expect(results[0].success).toBe(false);
+    expect(results[0].message).toContain('API Key');
   });
 });

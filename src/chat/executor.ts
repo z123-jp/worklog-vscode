@@ -1,6 +1,8 @@
-import { ChatAction, CreateProjectAction, CreateGoalAction, CreateItemAction, ChangeStatusAction, DeleteProjectAction, DeleteGoalAction, DeleteItemAction, QueryAction } from './types';
+import { ChatAction, CreateProjectAction, CreateGoalAction, CreateItemAction, ChangeStatusAction, DeleteProjectAction, DeleteGoalAction, DeleteItemAction, QueryAction, GenerateReportAction } from './types';
 import { WorklogStore } from '../data/store';
 import { Changelog } from '../data/changelog';
+import { generateWeeklyReportText, AiConfigWithTemplate } from '../report/generate';
+import * as vscode from 'vscode';
 
 export interface ExecutionResult {
   success: boolean;
@@ -41,6 +43,8 @@ async function executeOne(
       return executeDeleteItem(action, store, changelog);
     case 'query':
       return { success: true, message: '查询操作已在回复中展示' };
+    case 'generateReport':
+      return executeGenerateReport(action, store);
     default:
       return { success: false, message: '未知操作类型' };
   }
@@ -169,4 +173,39 @@ async function executeDeleteItem(
   await store.deleteItem(project.id, goal.id, item.id);
   await changelog.append({ entityType: 'item', entityId: item.id, action: 'deleted', oldValue: action.title, newValue: null });
   return { success: true, message: `事项「${action.title}」已删除` };
+}
+
+async function executeGenerateReport(
+  _action: GenerateReportAction,
+  store: WorklogStore,
+): Promise<ExecutionResult> {
+  const config = getAiConfig();
+  if (!config.apiKey) {
+    return { success: false, message: '请先配置 AI API Key（设置 > worklog.ai.apiKey）' };
+  }
+
+  try {
+    const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
+    if (!workspaceRoot) {
+      return { success: false, message: '无法获取工作区路径' };
+    }
+    const changelog = new Changelog(workspaceRoot);
+    await changelog.init();
+    const report = await generateWeeklyReportText(store, changelog, config);
+    return { success: true, message: report };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    return { success: false, message: `生成周报失败: ${msg}` };
+  }
+}
+
+function getAiConfig(): AiConfigWithTemplate {
+  const cfg = vscode.workspace.getConfiguration('worklog.ai');
+  return {
+    provider: cfg.get<string>('provider', 'openai') as import('../ai/client').AiConfig['provider'],
+    apiKey: cfg.get<string>('apiKey', ''),
+    model: cfg.get<string>('model', 'gpt-4o-mini'),
+    baseUrl: cfg.get<string>('baseUrl', ''),
+    promptTemplate: cfg.get<string>('promptTemplate', ''),
+  };
 }
