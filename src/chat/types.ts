@@ -6,7 +6,8 @@ export type ActionType =
   | 'deleteProject'
   | 'deleteGoal'
   | 'deleteItem'
-  | 'query';
+  | 'query'
+  | 'generateReport';
 
 export interface CreateProjectAction {
   type: 'createProject';
@@ -58,6 +59,10 @@ export interface QueryAction {
   filter?: string;
 }
 
+export interface GenerateReportAction {
+  type: 'generateReport';
+}
+
 export type ChatAction =
   | CreateProjectAction
   | CreateGoalAction
@@ -66,7 +71,8 @@ export type ChatAction =
   | DeleteProjectAction
   | DeleteGoalAction
   | DeleteItemAction
-  | QueryAction;
+  | QueryAction
+  | GenerateReportAction;
 
 export interface ParsedResponse {
   actions: ChatAction[];
