@@ -121,6 +121,17 @@ function renderMessages(messages, pending) {
 
 function confirmActions() {
   vscode.postMessage({ command: 'confirm' });
+
+  // Show executing state on the confirm button
+  const btn = document.querySelector('.btn-confirm');
+  if (btn) {
+    btn.textContent = '执行中...';
+    btn.setAttribute('disabled', 'true');
+  }
+  const cancelBtn = document.querySelector('.btn-cancel');
+  if (cancelBtn) {
+    cancelBtn.setAttribute('disabled', 'true');
+  }
 }
 
 function cancelActions() {
@@ -205,6 +216,9 @@ window.addEventListener('message', (event) => {
       break;
     case 'streamEnd':
       handleStreamEnd();
+      break;
+    case 'executing':
+      // The confirm button already shows "执行中..." state
       break;
   }
 });

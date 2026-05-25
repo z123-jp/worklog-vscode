@@ -222,8 +222,24 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
       return;
     }
 
-    const actions = this.pendingActions;
+    let actions = this.pendingActions;
     this.pendingActions = undefined;
+
+    // If generateReport is in the actions, ask the user which week first
+    const reportAction = actions.find(a => a.type === 'generateReport');
+    if (reportAction) {
+      const weekOffset = await this.pickWeek();
+      if (weekOffset === undefined) {
+        // User cancelled week selection — restore pending actions
+        this.pendingActions = actions;
+        this.sendMessages();
+        return;
+      }
+      (reportAction as import('./types').GenerateReportAction).weekOffset = weekOffset;
+    }
+
+    // Show "executing..." state
+    this.postToWebview({ command: 'executing' });
 
     const results = await executeActions(actions, this.store, this.changelog);
     this.treeProvider.refresh();
@@ -235,6 +251,25 @@ export class ChatSidebar implements vscode.WebviewViewProvider {
     }
 
     this.sendMessages();
+  }
+
+  private async pickWeek(): Promise<number | undefined> {
+    const { getAvailableWeeks } = await import('../report/generator');
+    const allEntries = await this.changelog.getAll();
+    const weeks = getAvailableWeeks(allEntries);
+
+    const items = weeks.map(w => ({
+      label: w.label,
+      description: w.weekRange,
+      weekOffset: w.weekOffset,
+    }));
+
+    const picked = await vscode.window.showQuickPick(items, {
+      placeHolder: '选择要生成周报的周',
+      title: '选择周',
+    });
+
+    return picked?.weekOffset;
   }
 
   private sendMessages(): void {

@@ -49,7 +49,7 @@ ${dataContext}
 | deleteGoal | projectName, name | 删除目标 |
 | deleteItem | projectName, goalName, title | 删除事项 |
 | query | filter?(待办/已完成/进行中) | 查询事项，直接在reply中返回结果 |
-| generateReport | weekOffset?(数字，0=本周，1=上周，2=上上周...) | 生成周报，默认本周 |
+| generateReport | weekOffset?(数字，0=本周，1=上周，2=上上周...) | 生成周报。如果用户没有指定哪一周，必须先追问用户要生成哪一周的周报（本周/上周/更早），不要直接返回此 action |
 
 ## 输出格式
 

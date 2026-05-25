@@ -94,6 +94,11 @@ body {
   background: var(--vscode-button-hoverBackground);
 }
 
+.btn-confirm:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .btn-cancel {
   background: var(--vscode-button-secondaryBackground);
   color: var(--vscode-button-secondaryForeground);
@@ -101,6 +106,11 @@ body {
 
 .btn-cancel:hover {
   background: var(--vscode-button-secondaryHoverBackground);
+}
+
+.btn-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 
 .results-panel {
