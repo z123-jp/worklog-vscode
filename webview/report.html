@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>周报</title>
+  <link rel="stylesheet" href="{{cssUri}}">
+</head>
+<body>
+  <div class="toolbar">
+    <button id="copyBtn" title="复制到剪贴板">复制</button>
+    <button id="saveBtn" title="保存到文件">保存</button>
+    <button id="editBtn" title="切换编辑模式">编辑</button>
+  </div>
+  <div id="loading" class="loading" style="display:none">
+    <div class="spinner"></div>
+    <span>正在生成周报...</span>
+  </div>
+  <div id="preview" class="preview"></div>
+  <textarea id="editor" class="editor" style="display:none"></textarea>
+  <script src="{{jsUri}}"></script>
+</body>
+</html>

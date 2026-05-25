@@ -1,0 +1,159 @@
+{
+  "name": "worklog",
+  "displayName": "WorkLog",
+  "description": "日常事项管理与周报生成工具",
+  "version": "0.1.0",
+  "publisher": "worklog",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": ["Other"],
+  "activationEvents": ["onView:worklog-items", "onParticipant:worklog"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "worklog",
+          "title": "WorkLog",
+          "icon": "resources/icon.svg"
+        }
+      ]
+    },
+    "chatParticipants": [
+      {
+        "id": "worklog",
+        "name": "worklog",
+        "description": "WorkLog 事项管理助手",
+        "isStarter": true
+      }
+    ],
+    "views": {
+      "worklog": [
+        {
+          "id": "worklog-items",
+          "name": "我的事项"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "worklog.addProject",
+        "title": "WorkLog: 添加项目",
+        "icon": "$(add)"
+      },
+      {
+        "command": "worklog.addGoal",
+        "title": "WorkLog: 添加目标"
+      },
+      {
+        "command": "worklog.addItem",
+        "title": "WorkLog: 添加事项"
+      },
+      {
+        "command": "worklog.changeStatus",
+        "title": "WorkLog: 修改状态"
+      },
+      {
+        "command": "worklog.deleteNode",
+        "title": "WorkLog: 删除"
+      },
+      {
+        "command": "worklog.generateReport",
+        "title": "WorkLog: 生成周报",
+        "icon": "$(file-text)"
+      },
+      {
+        "command": "worklog.refresh",
+        "title": "WorkLog: 刷新",
+        "icon": "$(refresh)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "worklog.addProject",
+          "when": "view == worklog-items",
+          "group": "navigation"
+        },
+        {
+          "command": "worklog.generateReport",
+          "when": "view == worklog-items",
+          "group": "navigation"
+        },
+        {
+          "command": "worklog.refresh",
+          "when": "view == worklog-items",
+          "group": "navigation"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "worklog.addGoal",
+          "when": "view == worklog-items && viewItem == project",
+          "group": "1_add@1"
+        },
+        {
+          "command": "worklog.addItem",
+          "when": "view == worklog-items && viewItem == goal",
+          "group": "1_add@1"
+        },
+        {
+          "command": "worklog.changeStatus",
+          "when": "view == worklog-items && viewItem == item",
+          "group": "2_modify@1"
+        },
+        {
+          "command": "worklog.deleteNode",
+          "when": "view == worklog-items",
+          "group": "3_delete@1"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "WorkLog",
+      "properties": {
+        "worklog.ai.provider": {
+          "type": "string",
+          "default": "openai",
+          "enum": ["openai", "claude", "qwen", "custom"],
+          "description": "AI 服务提供商"
+        },
+        "worklog.ai.apiKey": {
+          "type": "string",
+          "default": "",
+          "description": "AI API Key"
+        },
+        "worklog.ai.model": {
+          "type": "string",
+          "default": "gpt-4o-mini",
+          "description": "AI 模型名称"
+        },
+        "worklog.ai.baseUrl": {
+          "type": "string",
+          "default": "",
+          "description": "自定义 AI API 地址（留空使用默认）"
+        },
+        "worklog.ai.promptTemplate": {
+          "type": "string",
+          "default": "",
+          "description": "自定义周报提示词模板（留空使用默认）"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.js",
+    "watch": "node esbuild.js --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "package": "node esbuild.js --production"
+  },
+  "devDependencies": {
+    "@types/vscode": "^1.90.0",
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0",
+    "esbuild": "^0.20.0",
+    "vitest": "^1.6.0"
+  }
+}

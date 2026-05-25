@@ -1,0 +1,8 @@
+.vscode/**
+src/**
+node_modules/**
+esbuild.js
+vitest.config.ts
+tsconfig.json
+__tests__/**
+webview/**

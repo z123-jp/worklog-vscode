@@ -1,0 +1,125 @@
+const vscode = acquireVsCodeApi();
+
+const messagesEl = document.getElementById('messages');
+const inputEl = document.getElementById('input');
+const sendBtn = document.getElementById('sendBtn');
+
+let hasPendingActions = false;
+
+sendBtn.addEventListener('click', sendMessage);
+
+inputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+});
+
+inputEl.addEventListener('input', () => {
+  inputEl.style.height = 'auto';
+  inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + 'px';
+});
+
+function sendMessage() {
+  const text = inputEl.value.trim();
+  if (!text || hasPendingActions) return;
+  vscode.postMessage({ command: 'sendMessage', text });
+  inputEl.value = '';
+  inputEl.style.height = 'auto';
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+function formatActions(actions) {
+  const actionLabels = {
+    createProject: '创建项目',
+    createGoal: '创建目标',
+    createItem: '创建事项',
+    changeStatus: '修改状态',
+    deleteProject: '删除项目',
+    deleteGoal: '删除目标',
+    deleteItem: '删除事项',
+    query: '查询',
+  };
+  const items = actions.map(a => {
+    const label = actionLabels[a.type] || a.type;
+    if (a.type === 'createProject') return `${label}「${a.name}」`;
+    if (a.type === 'createGoal') return `${label}「${a.name}」（项目：${a.projectName}）`;
+    if (a.type === 'createItem') return `${label}「${a.title}」（目标：${a.goalName}）`;
+    if (a.type === 'changeStatus') return `${label}「${a.itemTitle}」→ ${a.newStatus}`;
+    if (a.type === 'deleteProject') return `${label}「${a.name}」`;
+    if (a.type === 'deleteGoal') return `${label}「${a.name}」`;
+    if (a.type === 'deleteItem') return `${label}「${a.title}」`;
+    return label;
+  });
+  return `<ol class="actions-list">${items.map(i => `<li>${escapeHtml(i)}</li>`).join('')}</ol>`;
+}
+
+function formatResults(results) {
+  const items = results.map(r =>
+    `<li>${r.success ? '✅' : '❌'} ${escapeHtml(r.message)}</li>`
+  );
+  return `<ul style="list-style:none;padding:0;margin:4px 0">${items.join('')}</ul>`;
+}
+
+function renderMessages(messages, pending) {
+  hasPendingActions = pending;
+  messagesEl.innerHTML = '';
+
+  for (const msg of messages) {
+    const div = document.createElement('div');
+    div.className = `msg ${msg.role}`;
+
+    const label = document.createElement('div');
+    label.className = 'msg-label';
+    label.textContent = msg.role === 'user' ? '你' : 'AI 助手';
+    div.appendChild(label);
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.textContent = msg.content;
+    div.appendChild(bubble);
+
+    if (msg.actions && msg.actions.length > 0) {
+      const panel = document.createElement('div');
+      panel.className = 'actions-panel';
+      panel.innerHTML = `<strong>待执行操作：</strong>${formatActions(msg.actions)}
+        <div class="action-buttons">
+          <button class="btn-confirm" onclick="confirmActions()">确认执行</button>
+          <button class="btn-cancel" onclick="cancelActions()">取消</button>
+        </div>`;
+      div.appendChild(panel);
+    }
+
+    if (msg.results && msg.results.length > 0) {
+      const panel = document.createElement('div');
+      panel.className = 'results-panel';
+      panel.innerHTML = `<strong>执行结果：</strong>${formatResults(msg.results)}`;
+      div.appendChild(panel);
+    }
+
+    messagesEl.appendChild(div);
+  }
+
+  messagesEl.scrollTop = messagesEl.scrollHeight;
+  sendBtn.disabled = hasPendingActions;
+}
+
+function confirmActions() {
+  vscode.postMessage({ command: 'confirm' });
+}
+
+function cancelActions() {
+  vscode.postMessage({ command: 'cancel' });
+}
+
+window.addEventListener('message', (event) => {
+  const msg = event.data;
+  if (msg.command === 'updateMessages') {
+    renderMessages(msg.messages, msg.hasPendingActions);
+  }
+});
