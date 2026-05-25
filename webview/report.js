@@ -10,6 +10,7 @@ const loading = document.getElementById('loading');
 const copyBtn = document.getElementById('copyBtn');
 const saveBtn = document.getElementById('saveBtn');
 const editBtn = document.getElementById('editBtn');
+const weekSelect = document.getElementById('weekSelect');
 
 copyBtn.addEventListener('click', () => {
   vscode.postMessage({ command: 'copy', text: isEditing ? editor.value : currentContent });
@@ -35,6 +36,13 @@ editBtn.addEventListener('click', () => {
   }
 });
 
+weekSelect.addEventListener('change', () => {
+  const offset = parseInt(weekSelect.value, 10);
+  if (!isNaN(offset)) {
+    vscode.postMessage({ command: 'selectWeek', weekOffset: offset });
+  }
+});
+
 window.addEventListener('message', (event) => {
   const msg = event.data;
   if (msg.command === 'setContent') {
@@ -44,5 +52,16 @@ window.addEventListener('message', (event) => {
   } else if (msg.command === 'setLoading') {
     loading.style.display = msg.loading ? 'flex' : 'none';
     preview.style.display = msg.loading ? 'none' : (isEditing ? 'none' : 'block');
+  } else if (msg.command === 'setWeekOptions') {
+    weekSelect.innerHTML = '';
+    for (const w of msg.weeks) {
+      const opt = document.createElement('option');
+      opt.value = String(w.weekOffset);
+      opt.textContent = w.label;
+      if (w.weekOffset === msg.currentOffset) {
+        opt.selected = true;
+      }
+      weekSelect.appendChild(opt);
+    }
   }
 });

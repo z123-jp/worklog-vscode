@@ -61,6 +61,7 @@ export interface QueryAction {
 
 export interface GenerateReportAction {
   type: 'generateReport';
+  weekOffset?: number;
 }
 
 export type ChatAction =

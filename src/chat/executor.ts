@@ -178,7 +178,7 @@ async function executeDeleteItem(
 }
 
 async function executeGenerateReport(
-  _action: GenerateReportAction,
+  action: GenerateReportAction,
   store: WorklogStore,
   changelog: Changelog,
 ): Promise<ExecutionResult> {
@@ -188,8 +188,8 @@ async function executeGenerateReport(
   }
 
   try {
-    const report = await generateWeeklyReportText(store, changelog, config);
-    return { success: true, message: report };
+    const result = await generateWeeklyReportText(store, changelog, config, action.weekOffset ?? 0);
+    return { success: true, message: result.report };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return { success: false, message: `生成周报失败: ${msg}` };

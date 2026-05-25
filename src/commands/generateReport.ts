@@ -2,8 +2,7 @@ import * as vscode from 'vscode';
 import { WorklogStore } from '../data/store';
 import { Changelog } from '../data/changelog';
 import { ReportPanel } from '../report/webview';
-import { getWeekRange } from '../report/generator';
-import { generateWeeklyReportText, AiConfigWithTemplate } from '../report/generate';
+import { generateWeeklyReportText, getWeekOptions, AiConfigWithTemplate } from '../report/generate';
 import { AiConfig } from '../ai/client';
 
 export function registerGenerateReport(
@@ -18,14 +17,30 @@ export function registerGenerateReport(
       return;
     }
 
+    // Show week selector
+    const weekOptions = await getWeekOptions(changelog);
+    const picked = await vscode.window.showQuickPick(
+      weekOptions.map(w => ({
+        label: w.label,
+        description: w.weekRange,
+        weekOffset: w.weekOffset,
+        weekRange: w.weekRange,
+      })),
+      { placeHolder: '选择要生成周报的周（默认本周）', title: '选择周' },
+    );
+
+    // If user cancelled, use current week (offset 0)
+    const weekOffset = picked?.weekOffset ?? 0;
+    const weekRange = picked?.weekRange ?? weekOptions[0]?.weekRange ?? '';
+
     const panel = ReportPanel.createOrShow(extensionUri);
     panel.setLoading(true);
 
     try {
-      const weekRange = getWeekRange();
-      const report = await generateWeeklyReportText(store, changelog, config);
+      const result = await generateWeeklyReportText(store, changelog, config, weekOffset);
       panel.setLoading(false);
-      panel.setReportContent(report, weekRange);
+      panel.setReportContent(result.report, result.weekRange);
+      panel.setWeekOptions(weekOptions, weekOffset);
     } catch (err) {
       panel.setLoading(false);
       const msg = err instanceof Error ? err.message : String(err);

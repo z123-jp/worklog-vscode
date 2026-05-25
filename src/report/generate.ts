@@ -1,6 +1,6 @@
 import { WorklogStore } from '../data/store';
 import { Changelog } from '../data/changelog';
-import { getWeekStartEnd, getWeekRange, aggregateWeeklyData } from './generator';
+import { getWeekStartEnd, getWeekRange, aggregateWeeklyData, getWeekMonday, getAvailableWeeks, WeekOption } from './generator';
 import { callAiApi, AiConfig } from '../ai/client';
 import { buildPrompt } from '../ai/prompt';
 
@@ -12,9 +12,11 @@ export async function generateWeeklyReportText(
   store: WorklogStore,
   changelog: Changelog,
   config: AiConfigWithTemplate,
-): Promise<string> {
-  const { start, end } = getWeekStartEnd();
-  const weekRange = getWeekRange();
+  weekOffset: number = 0,
+): Promise<{ report: string; weekRange: string }> {
+  const monday = getWeekMonday(weekOffset);
+  const { start, end } = getWeekStartEnd(monday);
+  const weekRange = getWeekRange(monday);
   const entries = await changelog.getRange(start, end);
 
   const entityNames = new Map<string, string>();
@@ -33,9 +35,15 @@ export async function generateWeeklyReportText(
 
   const data = aggregateWeeklyData(entries, entityNames);
   if (!data) {
-    return '本周没有工作记录。';
+    return { report: `${weekRange} 没有工作记录。`, weekRange };
   }
 
   const prompt = buildPrompt(data, weekRange, config.promptTemplate || undefined);
-  return callAiApi(config, prompt);
+  const report = await callAiApi(config, prompt);
+  return { report, weekRange };
+}
+
+export async function getWeekOptions(changelog: Changelog): Promise<WeekOption[]> {
+  const allEntries = await changelog.getAll();
+  return getAvailableWeeks(allEntries);
 }

@@ -27,6 +27,21 @@ body {
   font-size: 13px;
 }
 
+.toolbar select {
+  background: var(--vscode-input-background);
+  color: var(--vscode-input-foreground);
+  border: 1px solid var(--vscode-input-border, transparent);
+  border-radius: 3px;
+  padding: 4px 8px;
+  font-size: 13px;
+  outline: none;
+  cursor: pointer;
+}
+
+.toolbar select:focus {
+  border-color: var(--vscode-focusBorder);
+}
+
 .toolbar button:hover {
   background: var(--vscode-button-hoverBackground);
 }

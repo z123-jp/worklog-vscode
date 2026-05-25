@@ -1,6 +1,7 @@
 import * as vscode from 'vscode';
 import * as path from 'path';
 import * as fs from 'fs/promises';
+import { WeekOption } from './generator';
 
 export class ReportPanel {
   public static currentPanel: ReportPanel | undefined;
@@ -19,6 +20,9 @@ export class ReportPanel {
             return;
           case 'save':
             await this.saveReport(msg.text, msg.weekRange);
+            return;
+          case 'selectWeek':
+            vscode.commands.executeCommand('worklog.generateReport', msg.weekOffset);
             return;
         }
       },
@@ -49,6 +53,18 @@ export class ReportPanel {
 
   public setLoading(loading: boolean): void {
     this.panel.webview.postMessage({ command: 'setLoading', loading });
+  }
+
+  public setWeekOptions(weeks: WeekOption[], currentOffset: number): void {
+    this.panel.webview.postMessage({
+      command: 'setWeekOptions',
+      weeks: weeks.map(w => ({
+        label: w.label,
+        weekOffset: w.weekOffset,
+        weekRange: w.weekRange,
+      })),
+      currentOffset,
+    });
   }
 
   private async saveReport(content: string, weekRange: string): Promise<void> {
