@@ -70,6 +70,8 @@ async function executeCreateProject(
   store: WorklogStore,
   changelog: Changelog,
 ): Promise<ExecutionResult> {
+  const existing = await findProject(store, action.name);
+  if (existing) return { success: false, message: `项目「${action.name}」已存在，不能重名` };
   const project = await store.createProject(action.name, '');
   await changelog.append({ entityType: 'project', entityId: project.id, action: 'created', oldValue: null, newValue: action.name });
   return { success: true, message: `项目「${action.name}」已创建` };

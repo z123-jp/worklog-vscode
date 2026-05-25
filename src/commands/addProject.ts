@@ -15,6 +15,12 @@ export function registerAddProject(
     });
     if (!name) return;
 
+    const projects = await store.getProjects();
+    if (projects.some(p => p.name === name && p.status === 'active')) {
+      vscode.window.showWarningMessage(`项目「${name}」已存在`);
+      return;
+    }
+
     const project = await store.createProject(name, '');
     await changelog.append({
       entityType: 'project',
