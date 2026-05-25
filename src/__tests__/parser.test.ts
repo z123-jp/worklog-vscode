@@ -59,4 +59,14 @@ describe('chat/parser', () => {
     expect(result.actions).toHaveLength(1);
     expect(result.actions[0].type).toBe('createProject');
   });
+
+  it('should parse generateReport action', () => {
+    const input = JSON.stringify({
+      actions: [{ type: 'generateReport' }],
+      reply: '我来为你生成本周周报',
+    });
+    const result = parseAiResponse(input);
+    expect(result.actions).toHaveLength(1);
+    expect(result.actions[0].type).toBe('generateReport');
+  });
 });

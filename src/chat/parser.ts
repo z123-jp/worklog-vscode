@@ -9,6 +9,7 @@ const VALID_ACTION_TYPES: Set<string> = new Set([
   'deleteGoal',
   'deleteItem',
   'query',
+  'generateReport',
 ]);
 
 export function parseAiResponse(raw: string): ParsedResponse {
