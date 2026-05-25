@@ -44,7 +44,7 @@ async function executeOne(
     case 'query':
       return { success: true, message: '查询操作已在回复中展示' };
     case 'generateReport':
-      return executeGenerateReport(action, store);
+      return executeGenerateReport(action, store, changelog);
     default:
       return { success: false, message: '未知操作类型' };
   }
@@ -178,6 +178,7 @@ async function executeDeleteItem(
 async function executeGenerateReport(
   _action: GenerateReportAction,
   store: WorklogStore,
+  changelog: Changelog,
 ): Promise<ExecutionResult> {
   const config = getAiConfig();
   if (!config.apiKey) {
@@ -185,12 +186,6 @@ async function executeGenerateReport(
   }
 
   try {
-    const workspaceRoot = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-    if (!workspaceRoot) {
-      return { success: false, message: '无法获取工作区路径' };
-    }
-    const changelog = new Changelog(workspaceRoot);
-    await changelog.init();
     const report = await generateWeeklyReportText(store, changelog, config);
     return { success: true, message: report };
   } catch (err) {
