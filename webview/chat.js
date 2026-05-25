@@ -52,6 +52,7 @@ function formatActions(actions) {
     deleteGoal: '删除目标',
     deleteItem: '删除事项',
     query: '查询',
+    generateReport: '生成周报',
   };
   const items = actions.map(a => {
     const label = actionLabels[a.type] || a.type;
