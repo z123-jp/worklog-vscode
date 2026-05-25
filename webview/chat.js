@@ -26,6 +26,14 @@ function sendMessage() {
   vscode.postMessage({ command: 'sendMessage', text });
   inputEl.value = '';
   inputEl.style.height = 'auto';
+
+  // Show typing indicator
+  const typingEl = document.createElement('div');
+  typingEl.className = 'msg assistant';
+  typingEl.id = 'typing-indicator';
+  typingEl.innerHTML = '<div class="msg-label">AI 助手</div><div class="msg-bubble typing">思考中...</div>';
+  messagesEl.appendChild(typingEl);
+  messagesEl.scrollTop = messagesEl.scrollHeight;
 }
 
 function escapeHtml(text) {
@@ -98,7 +106,14 @@ function renderMessages(messages, pending) {
     if (msg.results && msg.results.length > 0) {
       const panel = document.createElement('div');
       panel.className = 'results-panel';
-      panel.innerHTML = `<strong>执行结果：</strong>${formatResults(msg.results)}`;
+      const resultsHtml = formatResults(msg.results);
+
+      const hasReport = msg.results.some(r => r.success && r.message.length > 200);
+      const copyBtn = hasReport
+        ? `<button class="btn-copy" onclick="copyReport(this)">复制周报</button>`
+        : '';
+
+      panel.innerHTML = `<strong>执行结果：</strong>${resultsHtml}${copyBtn}`;
       div.appendChild(panel);
     }
 
@@ -115,6 +130,16 @@ function confirmActions() {
 
 function cancelActions() {
   vscode.postMessage({ command: 'cancel' });
+}
+
+function copyReport(btn) {
+  const panel = btn.closest('.results-panel');
+  const items = panel.querySelectorAll('li');
+  let text = '';
+  items.forEach(li => {
+    text += li.textContent.replace(/^[✅❌]\s*/, '') + '\n';
+  });
+  vscode.postMessage({ command: 'copyReport', text: text.trim() });
 }
 
 window.addEventListener('message', (event) => {
