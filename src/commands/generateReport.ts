@@ -2,9 +2,9 @@ import * as vscode from 'vscode';
 import { WorklogStore } from '../data/store';
 import { Changelog } from '../data/changelog';
 import { ReportPanel } from '../report/webview';
-import { getWeekStartEnd, getWeekRange, aggregateWeeklyData } from '../report/generator';
-import { callAiApi, AiConfig } from '../ai/client';
-import { buildPrompt } from '../ai/prompt';
+import { getWeekRange } from '../report/generator';
+import { generateWeeklyReportText, AiConfigWithTemplate } from '../report/generate';
+import { AiConfig } from '../ai/client';
 
 export function registerGenerateReport(
   store: WorklogStore,
@@ -22,35 +22,8 @@ export function registerGenerateReport(
     panel.setLoading(true);
 
     try {
-      const { start, end } = getWeekStartEnd();
       const weekRange = getWeekRange();
-      const entries = await changelog.getRange(start, end);
-
-      // Build entity names map for display
-      const entityNames = new Map<string, string>();
-      const projects = await store.getProjects();
-      for (const p of projects) {
-        entityNames.set(`project:${p.id}`, p.name);
-        const goals = await store.getGoals(p.id);
-        for (const g of goals) {
-          entityNames.set(`goal:${g.id}`, g.name);
-          const items = await store.getItems(p.id, g.id);
-          for (const i of items) {
-            entityNames.set(`item:${i.id}`, i.title);
-          }
-        }
-      }
-
-      const data = aggregateWeeklyData(entries, entityNames);
-      if (!data) {
-        panel.setLoading(false);
-        panel.setReportContent('本周没有工作记录。', weekRange);
-        return;
-      }
-
-      const prompt = buildPrompt(data, weekRange, config.promptTemplate || undefined);
-      const report = await callAiApi(config, prompt);
-
+      const report = await generateWeeklyReportText(store, changelog, config);
       panel.setLoading(false);
       panel.setReportContent(report, weekRange);
     } catch (err) {
@@ -61,7 +34,7 @@ export function registerGenerateReport(
   });
 }
 
-function getAiConfig(): AiConfig & { promptTemplate: string } {
+function getAiConfig(): AiConfigWithTemplate {
   const cfg = vscode.workspace.getConfiguration('worklog.ai');
   return {
     provider: cfg.get<string>('provider', 'openai') as AiConfig['provider'],
