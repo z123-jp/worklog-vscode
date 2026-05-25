@@ -35,7 +35,14 @@ describe('chat/prompt', () => {
       expect(prompt).toContain('createProject');
       expect(prompt).toContain('changeStatus');
       expect(prompt).toContain('query');
+      expect(prompt).toContain('generateReport');
       expect(prompt).toContain('JSON');
+    });
+
+    it('should include generateReport in system prompt', () => {
+      const dataContext = '当前没有任何项目、目标或事项。';
+      const prompt = buildSystemPrompt(dataContext);
+      expect(prompt).toContain('generateReport');
     });
 
     it('should include data context', () => {

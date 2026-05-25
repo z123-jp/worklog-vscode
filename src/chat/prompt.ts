@@ -49,6 +49,7 @@ ${dataContext}
 | deleteGoal | projectName, name | 删除目标 |
 | deleteItem | projectName, goalName, title | 删除事项 |
 | query | filter?(待办/已完成/进行中) | 查询事项，直接在reply中返回结果 |
+| generateReport | (无) | 生成本周周报 |
 
 ## 输出格式
 
